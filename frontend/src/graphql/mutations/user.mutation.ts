@@ -1,9 +1,9 @@
 import { gql } from '@apollo/client';
 
 export const SIGN_UP = gql`
-  mutation SignUp($input: UserInput!) {
-    signup(input: $input) {
-      id
+  mutation SignUp($username: String!, $email: String!, $password: String!) {
+    signup(username: $username, email: $email, password: $password) {
+      _id
       username
       email
     }
@@ -11,9 +11,9 @@ export const SIGN_UP = gql`
 `;
 
 export const LOGIN = gql`
-  mutation Login($input: LoginInput!) {
-    login(input: $input) {
-      id
+  mutation Login($email: String!, $password: String!) {
+    login(email: $email, password: $password) {
+      _id
       username
       email
     }

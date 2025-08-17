@@ -2,6 +2,7 @@ import mongoose, { Schema, model, Document, Types } from 'mongoose';
 
 export interface ITransaction extends Document {
   userId: Types.ObjectId;
+  _id: string;
   description: string;
   paymentType: string;
   category: string;

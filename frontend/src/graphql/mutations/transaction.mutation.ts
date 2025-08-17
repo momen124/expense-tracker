@@ -1,9 +1,23 @@
 import { gql } from '@apollo/client';
 
 export const CREATE_TRANSACTION = gql`
-  mutation CreateTransaction($input: TransactionInput!) {
-    createTransaction(input: $input) {
-      id
+  mutation CreateTransaction(
+    $description: String!
+    $paymentType: String!
+    $category: String!
+    $amount: Float!
+    $location: String
+    $date: String!
+  ) {
+    createTransaction(
+      description: $description
+      paymentType: $paymentType
+      category: $category
+      amount: $amount
+      location: $location
+      date: $date
+    ) {
+      _id
       description
       paymentType
       category
@@ -15,9 +29,25 @@ export const CREATE_TRANSACTION = gql`
 `;
 
 export const UPDATE_TRANSACTION = gql`
-  mutation UpdateTransaction($transactionId: ID!, $input: TransactionInput!) {
-    updateTransaction(transactionId: $transactionId, input: $input) {
-      id
+  mutation UpdateTransaction(
+    $_id: ID!
+    $description: String
+    $paymentType: String
+    $category: String
+    $amount: Float
+    $location: String
+    $date: String
+  ) {
+    updateTransaction(
+      _id: $_id
+      description: $description
+      paymentType: $paymentType
+      category: $category
+      amount: $amount
+      location: $location
+      date: $date
+    ) {
+      _id
       description
       paymentType
       category
@@ -29,7 +59,7 @@ export const UPDATE_TRANSACTION = gql`
 `;
 
 export const DELETE_TRANSACTION = gql`
-  mutation DeleteTransaction($transactionId: ID!) {
-    deleteTransaction(transactionId: $transactionId)
+  mutation DeleteTransaction($_id: ID!) {
+    deleteTransaction(_id: $_id)
   }
 `;

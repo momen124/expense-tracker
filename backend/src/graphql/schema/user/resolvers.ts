@@ -16,84 +16,42 @@ const loginInputSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
-interface UserType {
-  id: string;
-  username: string;
-  email: string;
-  transactions: any[];
-}
-
-interface SignupArgs {
-  username: string;
-  email: string;
-  password: string;
-}
-
-interface LoginArgs {
-  email: string;
-  password: string;
-}
-
-interface QueryContext {
-  id: string;
-}
-
 const userResolvers = {
   Query: {
-    users: async (_: unknown, __: unknown, { req }: GraphQLContext): Promise<any[]> => {
-      const currentUser = req.user as IUser | undefined;
-      if (!currentUser) throw new AppError('Unauthorized', 401);
-      try {
-        const users = await User.find();
-        return users.map(user => ({
-          _id: user._id.toString(),
-          username: user.username,
-          email: user.email,
-          transactions: [],
-        }));
-      } catch (error: any) {
-        logger.error('Users query error:', error);
-        throw new AppError('Failed to fetch users', 500);
-      }
-    },
-    user: async (_: unknown, { _id }: { _id: string }, { req }: GraphQLContext): Promise<any> => {
-      const currentUser = req.user as IUser | undefined;
-      if (!currentUser) throw new AppError('Unauthorized', 401);
-      try {
-        const user = await User.findById(_id);
-        if (!user) throw new AppError('User not found', 404);
-        return { _id: user._id.toString(), username: user.username, email: user.email, transactions: [] };
-      } catch (error: any) {
-        logger.error(`User query error for id ${_id}:`, error);
-        throw new AppError('Failed to fetch user', 500);
-      }
-    },
     authUser: async (_: unknown, __: unknown, { req }: GraphQLContext): Promise<any | null> => {
       try {
         const user = req.user as IUser | undefined;
         if (!user) return null;
-        return { _id: user._id.toString(), username: user.username, email: user.email, transactions: [] };
+        return { _id: user._id.toString(), username: user.username, email: user.email };
       } catch (error: any) {
         logger.error('authUser error:', error);
-        throw new AppError('Failed to fetch authenticated user', 500);
+        return null;
       }
     },
   },
   Mutation: {
-    signup: async (_: unknown, args: SignupArgs, { req }: GraphQLContext): Promise<UserType> => {
+    signup: async (_: unknown, { username, email, password }: any, { req }: GraphQLContext): Promise<any> => {
       try {
-        userInputSchema.parse(args);
-        const hashedPassword = await bcrypt.hash(args.password, 10);
-        const user = new User({ username: args.username, email: args.email, password: hashedPassword });
+        userInputSchema.parse({ username, email, password });
+        
+        // Check if user already exists
+        const existingUser = await User.findOne({ $or: [{ email }, { username }] });
+        if (existingUser) {
+          throw new AppError('User already exists', 400);
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const user = new User({ username, email, password: hashedPassword });
         await user.save();
-        logger.info(`User signed up: ${args.email}`);
+        logger.info(`User signed up: ${email}`);
+        
         return new Promise((resolve, reject) => {
           req.login(user, (err: any) => {
             if (err) {
               logger.error('Signup login error:', err);
               return reject(new AppError('Failed to log in after signup', 500));
             }
-            resolve({ id: user.id, username: user.username, email: user.email, transactions: [] });
+            resolve({ _id: user._id.toString(), username: user.username, email: user.email });
           });
         });
       } catch (error: any) {
@@ -101,12 +59,13 @@ const userResolvers = {
         if (error instanceof z.ZodError) {
           throw new AppError(error.issues[0].message, 400);
         }
+        if (error instanceof AppError) throw error;
         throw new AppError('Failed to sign up', 500);
       }
     },
-    login: async (_: unknown, args: LoginArgs, { req }: GraphQLContext): Promise<UserType> => {
+    login: async (_: unknown, { email, password }: any, { req }: GraphQLContext): Promise<any> => {
       try {
-        loginInputSchema.parse(args);
+        loginInputSchema.parse({ email, password });
         return new Promise((resolve, reject) => {
           passport.authenticate('local', (err: Error | null, user: IUser | false) => {
             if (err) {
@@ -119,10 +78,10 @@ const userResolvers = {
                 logger.error('Login error:', err);
                 return reject(new AppError('Failed to log in', 500));
               }
-              logger.info(`User logged in: ${args.email}`);
-              resolve({ id: user.id, username: user.username, email: user.email, transactions: [] });
+              logger.info(`User logged in: ${email}`);
+              resolve({ _id: user._id.toString(), username: user.username, email: user.email });
             });
-          })(req, req.res!, { body: args });
+          })(req, req.res!, { body: { email, password } });
         });
       } catch (error: any) {
         logger.error('Login error:', error);
