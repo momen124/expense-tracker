@@ -1,30 +1,39 @@
 import { useQuery } from '@apollo/client';
 import Card from './Card';
 import { GET_TRANSACTIONS } from '../graphql/queries/transaction.query';
-import { GET_AUTHENTICATED_USER } from '../graphql/queries/user.query';
+import { useAuth } from '../context/AuthContext';
 import type { Transaction } from '../types/transaction';
-import type { AuthUser } from '../types/user';
-
 
 const Cards = () => {
+  const { user } = useAuth();
+  
   const { data, loading, error } = useQuery<{ transactions: Transaction[] }>(GET_TRANSACTIONS, {
-    // Ensure authentication if required
-    context: { headers: { authorization: localStorage.getItem('token') || '' } },
-  });
-  const { data: authUserData } = useQuery<{ authUser: AuthUser }>(GET_AUTHENTICATED_USER, {
-    context: { headers: { authorization: localStorage.getItem('token') || '' } },
+    skip: !user, // Skip if no user
+    errorPolicy: 'all',
   });
 
-  console.log('transactions data:', data);
-  console.log('authUser data:', authUserData);
+  if (!user) {
+    return <p>Please log in to view transactions.</p>;
+  }
+
+  if (loading) {
+    return (
+      <div className='w-full px-10 min-h-[40vh] flex items-center justify-center'>
+        <div className='text-center'>
+          <div className='w-12 h-12 border-t-2 border-b-2 border-pink-500 rounded-full animate-spin mx-auto'></div>
+          <p className='mt-4'>Loading transactions...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (error) {
     console.error('Error fetching transactions:', error);
-    return <p>Error loading transaction history: {error.message}</p>;
-  }
-
-  if (loading || !authUserData) {
-    return <p>Loading transaction history...</p>;
+    return (
+      <div className='w-full px-10 min-h-[40vh] flex items-center justify-center'>
+        <p className='text-red-500'>Error loading transactions. Please try refreshing the page.</p>
+      </div>
+    );
   }
 
   return (
@@ -35,11 +44,13 @@ const Cards = () => {
           <Card
             key={transaction._id}
             transaction={transaction}
-            authUser={authUserData.authUser}
+            authUser={user}
           />
         ))}
       </div>
-      {!data?.transactions?.length && <p className='text-2xl font-bold text-center w-full'>No transaction history found.</p>}
+      {(!data?.transactions || data.transactions.length === 0) && (
+        <p className='text-2xl font-bold text-center w-full'>No transaction history found.</p>
+      )}
     </div>
   );
 };

@@ -19,20 +19,23 @@ const categoryColorMap: { [key: string]: string } = {
 };
 
 interface CardProps {
-  transaction: Transaction | null; // Allow null as a safeguard
+  transaction: Transaction;
   authUser: AuthUser;
 }
 
 const Card = ({ transaction, authUser }: CardProps) => {
-  if (!transaction) {
-    console.error('Transaction prop is undefined');
-    return null; // Render nothing if transaction is invalid
-  }
-
   const { category, amount, location, date, paymentType, description, _id } = transaction;
   const cardClass = categoryColorMap[category] || 'from-gray-700 to-gray-400';
+  
   const [deleteTransaction, { loading }] = useMutation(DELETE_TRANSACTION, {
     refetchQueries: ['GetTransactions', 'GetTransactionStatistics'],
+    onCompleted: () => {
+      toast.success('Transaction deleted successfully');
+    },
+    onError: (error) => {
+      console.error('Error deleting transaction:', error);
+      toast.error('Failed to delete transaction');
+    }
   });
 
   const capitalizedDescription = description[0]?.toUpperCase() + description.slice(1);
@@ -42,12 +45,12 @@ const Card = ({ transaction, authUser }: CardProps) => {
   const formattedDate = formatDate(date);
 
   const handleDelete = async () => {
-    try {
-      await deleteTransaction({ variables: { transactionId: _id } });
-      toast.success('Transaction deleted successfully');
-    } catch (error: unknown) {
-      console.error('Error deleting transaction:', error);
-      toast.error((error as Error)?.message || 'An error occurred');
+    if (window.confirm('Are you sure you want to delete this transaction?')) {
+      try {
+        await deleteTransaction({ variables: { _id } });
+      } catch (error) {
+        // Error handled by onError callback
+      }
     }
   };
 
@@ -57,10 +60,17 @@ const Card = ({ transaction, authUser }: CardProps) => {
         <div className='flex flex-row items-center justify-between'>
           <h2 className='text-lg font-bold text-white'>{capitalizedCategory}</h2>
           <div className='flex items-center gap-2'>
-            {!loading && <FaTrash className='cursor-pointer' onClick={handleDelete} />}
-            {loading && <div className='w-6 h-6 border-t-2 border-b-2 rounded-full animate-spin'></div>}
+            {!loading && (
+              <FaTrash 
+                className='cursor-pointer hover:text-red-300 transition-colors' 
+                onClick={handleDelete} 
+              />
+            )}
+            {loading && (
+              <div className='w-4 h-4 border-t-2 border-b-2 rounded-full animate-spin'></div>
+            )}
             <Link to={`/transaction/${_id}`}>
-              <HiPencilAlt className='cursor-pointer' size={20} />
+              <HiPencilAlt className='cursor-pointer hover:text-blue-300 transition-colors' size={20} />
             </Link>
           </div>
         </div>
@@ -82,7 +92,11 @@ const Card = ({ transaction, authUser }: CardProps) => {
         </p>
         <div className='flex justify-between items-center'>
           <p className='text-xs text-black font-bold'>{formattedDate}</p>
-          <img src={authUser?.profilePicture || ''} className='h-8 w-8 border rounded-full' alt='User Avatar' />
+          <div className='w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center'>
+            <span className='text-sm font-bold text-gray-700'>
+              {authUser.username.charAt(0).toUpperCase()}
+            </span>
+          </div>
         </div>
       </div>
     </div>
