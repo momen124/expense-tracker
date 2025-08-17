@@ -4,6 +4,7 @@ import { useParams } from "react-router-dom";
 import { GET_TRANSACTION, GET_TRANSACTION_STATISTICS } from "../graphql/queries/transaction.query";
 import toast from "react-hot-toast";
 import { UPDATE_TRANSACTION } from "../graphql/mutations/transaction.mutation";
+import TransactionFormSkeleton from "../components/skeletons/TransactionFormSkeleton";
 
 const TransactionPage = () => {
 	const { id } = useParams();
@@ -68,7 +69,7 @@ const TransactionPage = () => {
 		}
 	}, [data]);
 
-	// if (loading) return <TransactionFormSkeleton />;
+	 if (loading) return <TransactionFormSkeleton />;
 
 	return (
 		<div className='h-screen max-w-4xl mx-auto flex flex-col items-center'>

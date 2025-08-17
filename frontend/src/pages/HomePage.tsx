@@ -16,12 +16,16 @@ ChartJS.register(ArcElement, Tooltip, Legend);
 
 const HomePage = () => {
   const { data: statsData, error: statsError } = useQuery<{ categoryStatistics: TransactionStatistics[] }>(
-    GET_TRANSACTION_STATISTICS
+    GET_TRANSACTION_STATISTICS,
+    { context: { headers: { authorization: localStorage.getItem('token') || '' } } }
   );
-  const { data: authUserData, error: authError } = useQuery<{ authUser: AuthUser }>(GET_AUTHENTICATED_USER);
+  const { data: authUserData, error: authError } = useQuery<{ authUser: AuthUser }>(GET_AUTHENTICATED_USER, {
+    context: { headers: { authorization: localStorage.getItem('token') || '' } },
+  });
 
   const [logout, { loading, error: logoutError, client }] = useMutation(LOGOUT, {
     refetchQueries: ['GetAuthenticatedUser'],
+    context: { headers: { authorization: localStorage.getItem('token') || '' } },
   });
 
   const [chartData, setChartData] = useState({
@@ -49,8 +53,8 @@ const HomePage = () => {
       const categories = statsData.categoryStatistics.map((stat) => stat.category);
       const totalAmounts = statsData.categoryStatistics.map((stat) => stat.totalAmount);
 
-      const backgroundColors: string[] = []; // Explicitly typed
-      const borderColors: string[] = []; // Explicitly typed
+      const backgroundColors: string[] = [];
+      const borderColors: string[] = [];
 
       categories.forEach((category) => {
         if (category === 'saving') {
@@ -120,7 +124,7 @@ const HomePage = () => {
           )}
           <TransactionForm />
         </div>
-        <Cards /> {/* No props needed; Cards fetches its own data */}
+        <Cards />
       </div>
     </>
   );
