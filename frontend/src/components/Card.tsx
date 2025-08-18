@@ -1,7 +1,6 @@
-import { FaLocationDot } from 'react-icons/fa6';
+import { FaLocationDot, FaSackDollar } from 'react-icons/fa6';
 import { BsCardText } from 'react-icons/bs';
 import { MdOutlinePayments } from 'react-icons/md';
-import { FaSackDollar } from 'react-icons/fa6';
 import { FaTrash } from 'react-icons/fa';
 import { HiPencilAlt } from 'react-icons/hi';
 import { Link } from 'react-router-dom';
@@ -13,9 +12,9 @@ import type { Transaction } from '../types/transaction';
 import type { AuthUser } from '../types/user';
 
 const categoryColorMap: { [key: string]: string } = {
-  saving: 'from-green-700 to-green-400',
-  expense: 'from-pink-800 to-pink-600',
-  investment: 'from-blue-700 to-blue-400',
+  saving: 'bg-gradient-to-br from-green-500 to-green-300',
+  expense: 'bg-gradient-to-br from-pink-500 to-pink-300',
+  investment: 'bg-gradient-to-br from-blue-500 to-blue-300',
 };
 
 interface CardProps {
@@ -25,8 +24,8 @@ interface CardProps {
 
 const Card = ({ transaction, authUser }: CardProps) => {
   const { category, amount, location, date, paymentType, description, _id } = transaction;
-  const cardClass = categoryColorMap[category] || 'from-gray-700 to-gray-400';
-  
+  const cardClass = categoryColorMap[category] || 'bg-gradient-to-br from-gray-500 to-gray-300';
+
   const [deleteTransaction, { loading }] = useMutation(DELETE_TRANSACTION, {
     refetchQueries: ['GetTransactions', 'GetTransactionStatistics'],
     onCompleted: () => {
@@ -35,7 +34,7 @@ const Card = ({ transaction, authUser }: CardProps) => {
     onError: (error) => {
       console.error('Error deleting transaction:', error);
       toast.error('Failed to delete transaction');
-    }
+    },
   });
 
   const capitalizedDescription = description[0]?.toUpperCase() + description.slice(1);
@@ -55,45 +54,48 @@ const Card = ({ transaction, authUser }: CardProps) => {
   };
 
   return (
-    <div className={`rounded-md p-4 bg-gradient-to-br ${cardClass}`}>
-      <div className='flex flex-col gap-3'>
-        <div className='flex flex-row items-center justify-between'>
-          <h2 className='text-lg font-bold text-white'>{capitalizedCategory}</h2>
-          <div className='flex items-center gap-2'>
-            {!loading && (
-              <FaTrash 
-                className='cursor-pointer hover:text-red-300 transition-colors' 
-                onClick={handleDelete} 
+    <div
+      className={`rounded-xl p-5 ${cardClass} shadow-md hover:shadow-lg transition-shadow duration-300`}
+    >
+      <div className="flex flex-col gap-4 text-white">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-semibold">{capitalizedCategory}</h2>
+          <div className="flex items-center gap-3">
+            {!loading ? (
+              <FaTrash
+                className="cursor-pointer hover:text-red-200 transition-colors"
+                onClick={handleDelete}
               />
-            )}
-            {loading && (
-              <div className='w-4 h-4 border-t-2 border-b-2 rounded-full animate-spin'></div>
+            ) : (
+              <div className="w-4 h-4 border-t-2 border-b-2 border-white rounded-full animate-spin" />
             )}
             <Link to={`/transaction/${_id}`}>
-              <HiPencilAlt className='cursor-pointer hover:text-blue-300 transition-colors' size={20} />
+              <HiPencilAlt className="cursor-pointer hover:text-blue-200 transition-colors" size={20} />
             </Link>
           </div>
         </div>
-        <p className='text-white flex items-center gap-1'>
-          <BsCardText />
-          Description: {capitalizedDescription}
-        </p>
-        <p className='text-white flex items-center gap-1'>
-          <MdOutlinePayments />
-          Payment Type: {capitalizedPaymentType}
-        </p>
-        <p className='text-white flex items-center gap-1'>
-          <FaSackDollar />
-          Amount: ${amount}
-        </p>
-        <p className='text-white flex items-center gap-1'>
-          <FaLocationDot />
-          Location: {location || 'N/A'}
-        </p>
-        <div className='flex justify-between items-center'>
-          <p className='text-xs text-black font-bold'>{formattedDate}</p>
-          <div className='w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center'>
-            <span className='text-sm font-bold text-gray-700'>
+        <div className="flex flex-col gap-2 text-sm">
+          <p className="flex items-center gap-2">
+            <BsCardText className="text-gray-100" />
+            <span className="font-medium">Description:</span> {capitalizedDescription}
+          </p>
+          <p className="flex items-center gap-2">
+            <MdOutlinePayments className="text-gray-100" />
+            <span className="font-medium">Payment Type:</span> {capitalizedPaymentType}
+          </p>
+          <p className="flex items-center gap-2">
+            <FaSackDollar className="text-gray-100" />
+            <span className="font-medium">Amount:</span> ${amount.toFixed(2)}
+          </p>
+          <p className="flex items-center gap-2">
+            <FaLocationDot className="text-gray-100" />
+            <span className="font-medium">Location:</span> {location || 'N/A'}
+          </p>
+        </div>
+        <div className="flex justify-between items-center">
+          <p className="text-xs font-medium text-gray-100">{formattedDate}</p>
+          <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
+            <span className="text-sm font-bold text-white">
               {authUser.username.charAt(0).toUpperCase()}
             </span>
           </div>
