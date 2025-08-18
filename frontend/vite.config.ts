@@ -1,13 +1,14 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import tailwindVite from '@tailwindcss/vite'; // Tailwind Vite plugin
-import tailwindcss from '@tailwindcss/postcss'; // New PostCSS plugin
+import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  plugins: [react(), tailwindVite()],
-  css: {
-    postcss: {
-      plugins: [tailwindcss()], // Use @tailwindcss/postcss
-    },
-  },
+  plugins: [
+    react(),
+    tailwindcss() // Simplified - no configuration object needed
+  ],
+  server: {
+    port: 5173,
+    host: true
+  }
 });
